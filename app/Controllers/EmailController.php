@@ -5,7 +5,6 @@ namespace App\Controllers;
 use Nemesis\Helpers\Helpers;
 use App\Models\Email;
 use Nemesis\Core\Controller;
-use JarirAhmed\HTTPResponse\HTTPResponse;
 
 class EmailController extends Controller {
 
@@ -210,11 +209,10 @@ class EmailController extends Controller {
 
         // Check for cURL errors
         if(curl_errno($ch)) {
-            HTTPResponse::badRequest();
             Helpers::json([
                 'error' => true,
                 'message' => 'cURL Error: ' . curl_error($ch),
-            ]);
+            ], 400);
             exit;
         }
 
@@ -233,11 +231,10 @@ public function view() {
 
     // Validate that recipient is provided
     if (!$recipient) {
-        HTTPResponse::badRequest();
         Helpers::json([
             'error' => true,
             'message' => 'Recipient email is required.',
-        ]);
+        ], 400);
         exit;
     }
 

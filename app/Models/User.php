@@ -2,7 +2,6 @@
 namespace App\Models;
 
 use Nemesis\Core\Fluent;
-use JarirAhmed\AuthTokenMaker\AuthTokenMaker;
 use Nemesis\Helpers\Helpers;
 use PDO;
 
@@ -69,11 +68,7 @@ class User {
 
     // Generate and return a new auth token for the user
     public function generateAuthToken() {
-        // Instantiate the AuthTokenMaker class
-        $authTokenMaker = new AuthTokenMaker();
-        
-        // Generate a new token of 60 characters
-        return $authTokenMaker->generate(60);
+        return bin2hex(random_bytes(30));
     }
 
 

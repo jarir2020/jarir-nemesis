@@ -3,7 +3,6 @@ namespace App\Controllers;
 
 use App\Models\Product;
 use Nemesis\Core\Controller;
-use JarirAhmed\HTTPResponse\HTTPResponse;
 use Nemesis\Helpers\Helpers;
 
 class ProductController extends Controller {
@@ -21,11 +20,10 @@ class ProductController extends Controller {
     
         // If product is not found, return 404 response
         if (!$response) {
-            HTTPResponse::notFound(); // Set 404 HTTP status
             Helpers::json([
                 'error' => true,
                 'message' => 'Product not found'
-            ]);
+            ], 404);
             exit; // Stop further execution
         }
     

@@ -2,11 +2,8 @@
 namespace App\Controllers;
 
 use App\Models\User;
-use JarirAhmed\AuthTokenMaker\AuthTokenMaker;
 use Nemesis\Core\Controller;
 use Nemesis\Core\Validator;
-use JarirAhmed\HTTPResponse\HTTPResponse;
-use JarirAhmed\TimeHelper\TimeHelper;
 use Nemesis\Helpers\Helpers;
 use Nemesis\Http\Request;
 use Nemesis\Http\Response;
@@ -20,11 +17,10 @@ class UserController {
 
         // Validate input data
         if (empty($data['email']) || empty($data['password'])) {
-            HTTPResponse::badRequest();
             Helpers::json([
                 'error' => true,
                 'message' => 'Email and password are required.'
-            ]);
+            ], 400);
             return;
         }
     
@@ -32,21 +28,19 @@ class UserController {
         $userData = $this->findUserByEmail($data['email']);
         
         if (!$userData) {
-            HTTPResponse::unauthorized();
             Helpers::json([
                 'error' => true,
                 'message' => 'Invalid email or password.'
-            ]);            
+            ], 401);            
             return;
         }
     
         // Verify password
         if (!Helpers::passwordVerify($data['password'], $userData['password'])) {
-            HTTPResponse::unauthorized();
             Helpers::json([
                 'error' => true,
                 'message' => 'Invalid email or password.'
-            ]);
+            ], 401);
             return;
         }
     
@@ -56,11 +50,10 @@ class UserController {
         // Update auth token in the database
         $updateResult = $this->persistAuthToken($userData['id'], $authToken);
         if (!$updateResult) {
-            HTTPResponse::internalServerError();
             Helpers::json([
                 'error' => true,
                 'message' => 'Failed to update auth token.'
-            ]);
+            ], 500);
             return;
         }
     
@@ -132,12 +125,11 @@ class UserController {
         ];
     
         if (!$validator->validate($data, $rules)) {
-            HTTPResponse::badRequest();
             Helpers::json([
                 'error' => true,
                 'message' => 'Validation failed',
                 'details' => $validator->errors()
-            ]);
+            ], 400);
             return;
         }
 
@@ -146,18 +138,16 @@ class UserController {
         // Check if user already exists by email
         $existingUser = $user->getByEmail($data['email']);
         if ($existingUser) {
-            HTTPResponse::badRequest(); // Return 400 if user already exists
             Helpers::json([
                 'error' => true,
                 'message' => 'User already exists with this email.'
-            ]);
+            ], 400);
             return;
         }
         
         // Create new user and generate auth token
-        $authTokenMaker = new AuthTokenMaker();
         do {
-            $authToken = $authTokenMaker->generate(60); // Ensure the token is 60 characters
+            $authToken = $user->generateAuthToken(); // Ensure the token is 60 characters
             // Check if the generated token already exists in the database
             $existingToken = $user->getByAuthToken($authToken);
         } while ($existingToken || empty($authToken)); // Repeat the generation if the token already exists or is empty
@@ -177,8 +167,7 @@ class UserController {
         $email = $data['email'] ?? '';
 
         if (empty($email)) {
-            HTTPResponse::badRequest();
-            Helpers::json(['error' => true, 'message' => 'Email is required']);
+            Helpers::json(['error' => true, 'message' => 'Email is required'], 400);
             return;
         }
 
@@ -186,12 +175,11 @@ class UserController {
         $userData = $user->getByEmail($email);
 
         if (!$userData) {
-            HTTPResponse::notFound();
-            Helpers::json(['error' => true, 'message' => 'User not found']);
+            Helpers::json(['error' => true, 'message' => 'User not found'], 404);
             return;
         }
 
-        $otp = TimeHelper::generateRandomNumber(6);
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $user->storeOtp($userData['id'], $otp);
 
         $mail = new PHPMailer(true);
@@ -237,8 +225,7 @@ class UserController {
 
             $mail->send();
         } catch (\Throwable $e) {
-            HTTPResponse::internalServerError();
-            Helpers::json(['error' => true, 'message' => 'Failed to send OTP.']);
+            Helpers::json(['error' => true, 'message' => 'Failed to send OTP.'], 500);
             return;
         }
 
@@ -252,8 +239,7 @@ class UserController {
         $newPassword = $data['new_password'] ?? '';
 
         if (empty($email) || empty($otp) || empty($newPassword)) {
-            HTTPResponse::badRequest();
-            Helpers::json(['error' => true, 'message' => 'Email, OTP, and new password are required']);
+            Helpers::json(['error' => true, 'message' => 'Email, OTP, and new password are required'], 400);
             return;
         }
 
@@ -261,8 +247,7 @@ class UserController {
         $userData = $user->getByEmail($email);
 
         if (!$userData || $userData['otp'] !== $otp) {
-            HTTPResponse::unauthorized();
-            Helpers::json(['error' => true, 'message' => 'Invalid OTP or email']);
+            Helpers::json(['error' => true, 'message' => 'Invalid OTP or email'], 401);
             return;
         }
 

@@ -3,10 +3,8 @@ namespace App\Controllers;
 
 use App\Models\Applications;
 use Nemesis\Core\Controller;
-use JarirAhmed\HTTPResponse\HTTPResponse;
 use Nemesis\Helpers\Helpers;
 use Nemesis\Core\Fluent;
-use JarirAhmed\TimeHelper\TimeHelper;
 
 class ApplicationsController extends Controller {
 
@@ -37,11 +35,10 @@ class ApplicationsController extends Controller {
         $response = $app->get($serial);
 
         if (!$response) {
-            HTTPResponse::notFound();
             Helpers::json([
                 'error' => true,
                 'message' => 'Application not found'
-            ]);
+            ], 404);
             exit;
         }
 
@@ -55,8 +52,8 @@ class ApplicationsController extends Controller {
     }
     
     protected function generateCustomToken() {
-        return $this->generateTwoLetters() . substr(TimeHelper::generateToken(9, 0, 18), 2);
-        }
+        return $this->generateTwoLetters() . strtoupper(substr(bin2hex(random_bytes(5)), 0, 7));
+    }
 
 
     public function update($id) {
